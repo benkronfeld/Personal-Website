@@ -4,33 +4,48 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ben Kronfeld</title>
-  <meta name="description" content="Ben Kronfeld is an aspiring tech entrepreneur and content creator, currently a student at Lehigh University.">
+  <meta name="description" content="Ben Kronfeld is an aspiring tech entrepreneur, currently a student at Lehigh University.">
   <meta property="og:title" content="Ben Kronfeld">
-  <meta property="og:description" content="Ben Kronfeld is an aspiring tech entrepreneur and content creator, currently a student at Lehigh University.">
+  <meta property="og:description" content="Ben Kronfeld is an aspiring tech entrepreneur, currently a student at Lehigh University.">
   <meta property="og:type" content="website">
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+  </script>
 </head>
 <body>
-  <main>
-    <h1><button type="button" class="toggle" aria-label="Toggle dark mode" aria-pressed="false">B</button>en Kronfeld</h1>
-    <p>Aspiring tech entrepreneur and content creator. Current student at Lehigh&nbsp;University.<br>
-      Reach out: <a href="mailto:ben.e.kronfeld@gmail.com">ben.e.kronfeld@gmail.com</a></p>
+  <header class="topbar">
     <nav>
       <a href="https://www.linkedin.com/in/benkronfeld" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://www.instagram.com/bkron.ai" target="_blank" rel="noopener">Instagram</a>
       <a href="https://github.com/benkronfeld" target="_blank" rel="noopener">GitHub</a>
       <a href="assets/benkronfeldresumeoctober.pdf" target="_blank" rel="noopener">Resume</a>
     </nav>
+    <a href="blog/">Blog</a>
+  </header>
+  <main>
+    <h1><button type="button" class="toggle" aria-label="Toggle dark mode" aria-pressed="false">B</button>en Kronfeld</h1>
+    <p class="bio">
+      <span class="bio-line">Aspiring tech entrepreneur. Current student at Lehigh&nbsp;University.</span>
+      <span class="bio-contact"><span>Reach out: <a href="mailto:ben.e.kronfeld@gmail.com">ben.e.kronfeld@gmail.com</a></span><span>Read my <a href="blog/">blog</a></span></span>
+    </p>
   </main>
   <script>
     const root = document.documentElement;
     const toggle = document.querySelector('.toggle');
+    toggle.setAttribute('aria-pressed', root.classList.contains('dark'));
     toggle.addEventListener('click', () => {
       root.classList.toggle('dark');
-      toggle.setAttribute('aria-pressed', root.classList.contains('dark'));
+      const dark = root.classList.contains('dark');
+      toggle.setAttribute('aria-pressed', dark);
+      try {
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+      } catch (e) {}
     });
   </script>
 </body>
