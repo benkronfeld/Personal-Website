@@ -4,23 +4,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-V1 is built and pushed. `personal_website_project_spec.md` remains the authoritative source for product requirements, content, markup structure, styling, and deployment. The site is a static `index.html` + `style.css` pair with one small inline script for the theme toggle, initialized as a git repo with `main` tracking `https://github.com/benkronfeld/Personal-Website`.
+The site has been redesigned (V2) as a Claude-style chat interface. The home page is now an app shell: a left sidebar with Ben's four links and an active conversation, and a chat pane where the prompt "Who is Ben Kronfeld?" is answered with a short bio. The blog was removed entirely at the user's request — the `blog/` directory, the blog link, and the blog mentions are gone. Do not reintroduce a blog or extra pages.
 
-A blog was added after V1 on the `feature/blog` branch (blog index at `blog/index.html`, one placeholder article page, a top bar with the four links on the left and "Blog" on the right of the home page, and a "Read my <a>blog</a>" line in the bio). The spec predates this; treat the blog pages as an approved scope extension rather than a spec violation.
+`personal_website_project_spec.md` describes V1 and remains useful as historical product context, but its layout, links, and "Read my blog" content are superseded by the V2 interface. Treat the current page content and this file as the contract. Do not invent pages, sections, links, or biographical claims beyond what is on the site.
 
-One V1 item is still pending and owned by the user: importing the repo into Vercel (no Vercel CLI is installed; deployment is done in the dashboard). The resume PDF is present at `assets/benkronfeldresumeoctober.pdf`.
+One deployment item is still pending and owned by the user: importing the repo into Vercel (no Vercel CLI is installed; deployment is done in the dashboard). The resume PDF is present at `assets/benkronfeldresumeoctober.pdf`.
 
-When working here, treat the spec as the contract and implement against it — do not invent pages, sections, or links beyond what V1 scopes.
+The V2 work was done on `feature/claude-interface`; merge to `main` through the normal branch flow when it is ready.
 
 ## What this is
 
-A personal site for Ben Kronfeld, reachable from social/LinkedIn/resume traffic. A top bar holds LinkedIn, Instagram, GitHub, and Resume on the left and "Blog" on the right. The centered body holds the name, a short bio, the reach-out email line, and a "Read my blog" line. No accounts, no learning curve.
+A personal site for Ben Kronfeld, reachable from social/LinkedIn/resume traffic. It looks and behaves like a Claude desktop conversation:
 
-Stack: plain HTML and CSS, no framework, no build step, no dependencies, no JS in V1. Hosted on Vercel from a GitHub repo, with auto-deploy on push to `main`. Custom domain is deferred.
+- The sidebar holds the Claude-style wordmark, LinkedIn, Instagram, GitHub, and Resume links, a "Recents" entry for the active conversation, and a footer with Ben's account and the theme toggle.
+- The chat pane shows a user prompt bubble, "Who is Ben Kronfeld?", and an assistant response with the bio and contact information.
+- The composer at the bottom opens an email to Ben when submitted. It is not connected to an AI service; the assistant response is static copy.
+
+Stack: plain HTML and CSS with one small inline JavaScript block. No framework, no build step, no dependencies, no server, no API calls. Hosted on Vercel from a GitHub repo with auto-deploy on push to `main`. Custom domain is deferred.
 
 ## Project architecture overview
 
-There is no application architecture in the usual sense — no server, no database, no application framework, no build pipeline, no client-side state. The whole product is a static document plus its presentation, delivered by a CDN. Understanding the two axes below is enough to work anywhere in the repo.
+There is no server, database, application framework, or build pipeline. The product is a static document plus its presentation and a handful of client-side interface behaviors, delivered by a CDN.
 
 **Runtime (what happens on a request):**
 
@@ -28,25 +32,30 @@ There is no application architecture in the usual sense — no server, no databa
 Browser ──GET /──────────────▶ Vercel CDN ──▶ index.html
         ──GET /style.css─────▶            ──▶ style.css
         ──GET /assets/*.pdf──▶            ──▶ assets/benkronfeldresumeoctober.pdf (new tab)
-        ──GET /favicon.ico───▶            ──▶ favicon.ico (optional)
+        ──GET /favicon.ico───▶            ──▶ favicon.ico
 ```
 
-Vercel serves files straight from the repository root with no transformation. There is no routing, no serverless function, no API call, and no JavaScript execution. Every byte the visitor receives is a file committed to the repo.
+Vercel serves files straight from the repository root with no transformation. There is no routing, serverless function, or API call. The inline script runs in the browser for UI only: theme persistence, the mobile drawer, sharing, and turning the composer into a `mailto:` link.
 
 **Composition (how the document is built):**
 
 ```
 index.html
-├── <head>       title, meta description, viewport, Open Graph tags   → social share previews
-├── <header>     top bar: <nav> LinkedIn · Instagram · GitHub · Resume (left), Blog (right)
-├── <main>
-│   ├── <h1>     name; the "B" is a button that toggles dark mode
-│   └── <p>      bio, reach-out email (mailto), and "Read my blog" line
-├── <link>       style.css                                            → all presentation
-└── <script>     inline theme toggle (.dark on <html>)
+├── <head>       title, meta description, viewport, Open Graph, theme-color, icon links
+├── <aside>      sidebar
+│   ├── <a>      Claude-style brand wordmark (links home)
+│   ├── <nav>    LinkedIn · Instagram · GitHub · Resume (all target="_blank")
+│   ├── section  Recents → active "Ben Kronfeld" conversation
+│   └── footer   account link (mailto) + theme toggle
+├── <main>       chat column
+│   ├── header   "Ben Kronfeld" title + Share
+│   ├── chat     user bubble + assistant status/prose
+│   └── composer "Reply" input + send → mailto
+├── <link>       style.css
+└── <script>     inline UI behaviors
 ```
 
-The separation is strict: `index.html` owns content and semantics, `style.css` owns every visual decision, and `assets/` holds binaries. Nothing crosses those boundaries — no inline styles, no content in CSS, no HTML strings anywhere else.
+The separation is strict: `index.html` owns content and semantics, `style.css` owns every visual decision, and `assets/` holds binaries. No inline styles, no content in CSS.
 
 **Change and deploy flow:**
 
@@ -60,33 +69,31 @@ edit files → feature branch → commit → push branch → merge to main
                                                public *.vercel.app URL
 ```
 
-The deploy step is a no-op build: Vercel copies the repo and publishes it. This is why a broken link or an unstyled page shows up immediately in production rather than failing a build — verification happens by opening the deployed URL, not by a compiler or test suite.
+The deploy step is a no-op build: Vercel copies the repo and publishes it. A broken link or an unstyled page shows up immediately in production rather than failing a build — verify by opening the deployed URL.
 
-**Architectural invariants** (violating any of these changes the deployment model, not just the code):
+**Architectural invariants:**
 
-- Zero dependencies and zero build step. No package manager, no bundler, no framework. Every dependency added creates a build requirement Vercel was not configured for.
-- Only small inline scripts, no external ones: clicking the `B` in the name toggles a `.dark` class on `<html>`, and every page carries a tiny head script that restores the saved theme from `localStorage` so the choice survives navigation. Keep runtime logic to this; no libraries, frameworks, or build step.
-- No font downloads. Times New Roman is a system font — a webfont would add a network request to the critical path and work against the sub-second load target.
-- All paths are relative (`assets/...`, `style.css`) so the site works identically at a `*.vercel.app` URL and under a future custom domain without rewrites.
+- Zero dependencies and zero build step. No package manager, bundler, framework, or preprocessor.
+- Inline scripts only, no external ones and no libraries. The script must stay small and limited to interface behavior (theme, drawer, share, mailto). It must not add a real AI backend, analytics, or third-party embeds.
+- No font downloads. Claude's typefaces are proprietary; the CSS lists them first if they happen to be installed, then falls back to system fonts. Do not add webfonts or external font requests.
+- All paths are relative (`assets/...`, `style.css`) so the site works at a `*.vercel.app` URL and under a future custom domain without rewrites.
+- The chat is a static presentation. The assistant reply is content, not a generated response; do not wire it to an API.
 
 ## Target file layout
 
 ```
 index.html
 style.css
-blog/index.html
-blog/artificial-intelligence-and-humanity.html
 assets/benkronfeldresumeoctober.pdf
 assets/favicon-192.png
 assets/apple-touch-icon.png
 favicon.ico
 personal_website_project_spec.md
 README.md
+CLAUDE.md
 ```
 
-`blog/` uses `../style.css` — the same stylesheet, no second CSS file. New posts are new `.html` files in `blog/`, linked from the `<ul class="post-list">` in `blog/index.html`.
-
-The spec's tree calls the spec file `project_spec.md`; the actual file in this repo is `personal_website_project_spec.md`. Keep using the actual filename.
+There are no other pages. The blog and its two HTML files were deleted; keep the site a single page.
 
 ## Commands
 
@@ -103,26 +110,47 @@ Alternatively `npx serve .`. Vercel will serve `index.html` from the repo root; 
 
 ## Implementation conventions
 
-Everything lives in two files plus an asset directory:
+### Markup structure
 
-- `index.html` — a `<header class="topbar">` holding the four-link `<nav>` and a `Blog` link, then a `<main>` containing `<h1>` (with the theme-toggle `B`) and one `<p class="bio">`: a `.bio-line` bio sentence, and a `.bio-contact` flex row on the next line holding `Reach out: <mailto>` on the left and `Read my <a>blog</a>` on the right, plus the inline theme scripts. Semantic tags otherwise.
-- `style.css` — loaded by every page; contains all presentation. No inline styles.
-- `blog/index.html` — same top bar (right link `Home`), an `<h1>Recent posts</h1>`, and a `<ul class="post-list">` of posts (title link plus one-sentence `.post-desc`). Left-aligned via `main.post`.
-- `blog/<slug>.html` — same top bar (right link `Recent posts` back to the index), then `<article>` with `<h1>` title, the same one-sentence `.post-desc`, and body paragraphs.
+- `index.html` — an `.app` grid containing `<aside class="sidebar">` and `<main class="chat">`, plus one inline script before `</body>`.
+- Sidebar: `.brand` (starburst mark + "Claude" wordmark linking home), `.side-nav` with the four links in order (LinkedIn, Instagram, GitHub, Resume), a `.side-section` with a `.side-label` "Recents" and the active `.chat-item`, and `.side-footer` with the account `mailto` link and `.theme-toggle`.
+- Chat header: `<h1 class="chat-title">Ben Kronfeld</h1>` on the left, `.share-btn` on the right, and a `.menu-btn` hamburger that only appears on narrow screens.
+- Conversation: `.turn.turn-user` with a `.bubble` containing exactly "Who is Ben Kronfeld?"; `.turn.turn-assistant` with a `<details class="status">` ("Checked this site for Ben Kronfeld") and a `.prose` block.
+- Composer: a `.composer` form containing a labelled `#reply` input with placeholder "Reply" and a `.send-btn`; a `.composer-note` below it reads "A personal site inspired by Claude." and "Reply sends an email to Ben."
+- Keep semantic elements and accessible names: `aria-label` on icon-only buttons, `aria-expanded`/`aria-controls` on the menu button, `aria-current="page"` on the active conversation, and a screen-reader label for the reply input.
 
-Constraints that matter and are easy to violate accidentally:
+### Visual identity
 
-- **Visual identity is fixed:** white background (`#fff`), black text (`#000`), `"Times New Roman", Times, serif`, centered text in a centered 640px-max column, base font size ~18px using `rem`, side padding of at least `1rem` on mobile. The home column is vertically centered in the viewport (`body` is a flex column with `main { margin: auto }`); blog pages use `main.post`, which starts at the top instead. The bio block (`.bio`) is `width: fit-content` and left-aligned so the `R` of "Reach out" sits under the `A` of "Aspiring" and the `g` of "Read my blog" sits under the period after "University" — do not recenter it. The top bar is inset an extra `1.25rem` (total 2.5rem from the viewport edge), twice the body padding, and sits `1.875rem` from the top (1.5× the body padding).
-- **Themes:** light is the default (`--bg: #fff`, `--fg: #000`); `.dark` on `<html>` swaps them to `#000` / `#fff`. Every page color comes from those two custom properties, so the whole page flips. No transitions.
-- **The `B` toggle is intentionally undiscoverable:** no underline, no pointer cursor, no hover change. Only a keyboard `:focus-visible` outline reveals it.
-- **No animations and no transitions.** Hover treatment is limited to a simple underline or opacity change; links stay black.
-- **Links:** the top bar's left group is LinkedIn, Instagram, GitHub, Resume in that order. All four use `target="_blank" rel="noopener"`; Resume points at `assets/benkronfeldresumeoctober.pdf` (or `../assets/...` from `blog/`). Links are spaced with flex `gap`, never separator characters. The email is not in the bar: it appears inline in the bio as `Reach out: <mailto>`, followed by `Read my <a href="blog/">blog</a>`.
-- **Head metadata is required, not optional:** `<meta name="viewport">`, a `<title>`, a meta description, Open Graph title + description so LinkedIn shares preview correctly, and the three icon links.
-- **Icons:** a square face crop of the portrait rendered to `favicon.ico` (32px, kept at the repo root so `/favicon.ico` resolves), `assets/favicon-192.png`, and `assets/apple-touch-icon.png` (180px).
-- **Resume asset:** `assets/benkronfeldresumeoctober.pdf` is present and served as `application/pdf`. Replace it in place with the same exact lowercase name; never introduce spaces, capitalization, or the timestamp prefix from source uploads.
-- **Success means four working links, a resume PDF that opens in a new tab, no horizontal scroll on mobile, and sub-second load.** Anything that adds weight (frameworks, fonts to download, scripts) works against that.
+The interface deliberately mirrors Claude's desktop app. Do not replace it with the old centered Times New Roman layout.
 
-Content is fixed: the bio is the short copy currently in `index.html`, and the link list is exactly LinkedIn, Instagram, GitHub, Resume with the email inline at the end of the bio paragraph. This supersedes the spec's §1.5 link table (Resume, GitHub, LinkedIn, Email) per an explicit user change; do not revert to the spec's list. The blog (index plus one placeholder post, "Artificial Intelligence and Humanity", with lorem ipsum body text) is likewise an explicit user extension; adding further posts is fine, but portfolios, an on-page resume section, analytics, and contact forms remain out of scope. Bio wording may be refined iteratively, but do not add claims not supported by the resume.
+- **Tokens:** all colors are CSS custom properties on `html`; `html.light` overrides them. The default theme is dark.
+  - Dark: `--bg #262624`, `--bg-sidebar #1f1e1c`, `--bg-elevated #31302e`, `--bg-hover #2f2e2b`, `--fg #f2f0e9`, `--fg-muted #a5a29a`, `--fg-faint #85827a`, `--border #3a3935`, `--accent #d97757`.
+  - Light: `--bg #faf9f5`, `--bg-sidebar #f0eee6`, `--bg-elevated #ffffff`, `--bg-hover #e7e3d8`, `--fg #1f1e1d`, `--fg-muted #6b6961`, `--fg-faint #858177`, `--border #ddd9cc`, `--accent #c96442`.
+  - Every surface and text color comes from these tokens so both themes flip cleanly.
+- **Type:** `--font-ui` is a Claude-like sans stack (Styrene B/A and Söhne first, then system UI). `--font-serif` is the prose and wordmark stack (Tiempos Text/Tiempos/Copernicus, then Charter, Sitka Text, Iowan Old Style, Palatino, Georgia). Claude's fonts are not redistributable, so they are only used if locally installed; system fallbacks are intentional. No webfonts.
+- **Layout:** 280px sidebar, 720px max chat column, 56px chat header, app shell fills `100dvh` and does not scroll as a whole; only the conversation scrolls. Sidebar items are 14px, prose is ~17px serif with 1.72 line-height, bubbles are rounded 18px.
+- **Default theme is dark;** the light theme is an explicit option. The head script reads `localStorage.theme` and adds `.light` before paint, so the saved theme survives reloads. The toggle lives in the sidebar footer and swaps a sun/moon icon.
+- **Responsive:** at `max-width: 840px` the sidebar becomes a fixed off-canvas drawer (`width: min(86vw, 300px)`), the hamburger appears, and a scrim covers the chat. Opening moves focus to the first sidebar link; Escape, the scrim, and link clicks close it. No horizontal scrolling at any width.
+- **Motion:** only the drawer, scrim, and details chevron transition, and `prefers-reduced-motion` disables them. Do not add page-load animations or decorative motion.
+- **Icons:** inline SVG line icons only, `aria-hidden="true"`. No icon packages. The brand mark is a simple starburst drawn in SVG.
+- **Links:** the sidebar order is exactly LinkedIn, Instagram, GitHub, Resume. All four use `target="_blank" rel="noopener"`. Resume points at `assets/benkronfeldresumeoctober.pdf`. The account row and the bio email use `mailto:ben.e.kronfeld@gmail.com`. Do not turn links into buttons or use separator characters.
+- **Head metadata is required:** `<meta name="viewport">`, `<title>`, meta description, Open Graph title + description, `theme-color`, and the three icon links.
+
+### Content
+
+- The prompt bubble is exactly "Who is Ben Kronfeld?" (with the question mark).
+- The assistant reply may only use information already on the site: Ben is an aspiring tech entrepreneur, a current student at Lehigh University, his email is `ben.e.kronfeld@gmail.com`, and LinkedIn/Instagram/GitHub/resume are in the sidebar. Do not add majors, clubs, ventures, projects, hometown, or job titles from screenshots, memory, or the resume unless the user explicitly asks to expand the bio.
+- Keep the interface attribution line, "A personal site inspired by Claude." The site is a homage, not an Anthropic product; do not claim affiliation or use official Claude/Anthropic logos.
+- The composer is not a contact form or an AI input. Submitting a non-empty reply must open `mailto:ben.e.kronfeld@gmail.com` with the message; submitting empty focuses the input. Do not add a fake bot response.
+- Out of scope: blog, portfolios, on-page resume sections, analytics, contact forms, accounts, and any backend.
+
+### Behavior
+
+- Theme: toggle `.light` on `<html>`, save `'light'`/`'dark'` in `localStorage`, and update the button's `aria-label` and `title`.
+- Drawer: toggle `body.nav-open`, keep `aria-expanded` in sync, focus the first sidebar link on open, and return focus to the menu button on Escape/scrim close. Close when the viewport crosses above 840px.
+- Share: use `navigator.share` when available, otherwise copy the URL to the clipboard and briefly change the label to "Copied".
+- Reply: prevent the default submit, trim the input, open a `mailto:` with subject "Hello from your website" and the typed text as the body.
+- Success means the four links work, the resume opens in a new tab, the theme survives reload, the mobile drawer is keyboard-usable, there is no horizontal scroll, and the page still loads in under a second.
 
 ## Deployment
 
@@ -130,9 +158,8 @@ Done: git repo initialized, `main` pushed to `https://github.com/benkronfeld/Per
 
 Remaining: import the repo into Vercel (framework preset "Other", no build command, root output directory). After the import, every push to `main` auto-deploys. Once Vercel assigns the `*.vercel.app` URL, add `og:url` (and optionally `og:image`) to `index.html`. The custom domain is added later.
 
-Verify against the spec's acceptance checklist (section 2.7) before calling the site done. Live-URL items cannot be verified until the Vercel import happens.
-
 ## Branching
+
 - Always create a feature branch before starting major changes
-- Never commit directly to 'main'
-- Branch naming: 'feature/description' or 'fix/description'
+- Never commit directly to `main`
+- Branch naming: `feature/description` or `fix/description`
