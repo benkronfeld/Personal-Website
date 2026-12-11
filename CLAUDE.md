@@ -41,7 +41,7 @@ Vercel serves files straight from the repository root with no transformation. Th
 
 ```
 index.html
-├── <head>       title, meta description, viewport, Open Graph, theme-color, icon links
+├── <head>       title, meta description, viewport, Open Graph, theme-color, icon links, Geist font links
 ├── <aside>      sidebar
 │   ├── <a>      Claude-style brand wordmark (links home)
 │   ├── <nav>    LinkedIn · Instagram · GitHub · Resume (all target="_blank")
@@ -75,7 +75,7 @@ The deploy step is a no-op build: Vercel copies the repo and publishes it. A bro
 
 - Zero dependencies and zero build step. No package manager, bundler, framework, or preprocessor.
 - Inline scripts only, no external ones and no libraries. The script must stay small and limited to interface behavior (theme, drawer, share, mailto). It must not add a real AI backend, analytics, or third-party embeds.
-- No font downloads. Claude's typefaces are proprietary; the CSS lists them first if they happen to be installed, then falls back to system fonts. Do not add webfonts or external font requests.
+- One webfont only: Geist from Google Fonts, loaded at weights 400 and 500 with `display=swap`. Do not add any other webfonts or external font requests. Claude's typefaces are not used.
 - All paths are relative (`assets/...`, `style.css`) so the site works at a `*.vercel.app` URL and under a future custom domain without rewrites.
 - The chat is a static presentation. The assistant reply is content, not a generated response; do not wire it to an API.
 
@@ -127,14 +127,14 @@ The interface deliberately mirrors Claude's desktop app. Do not replace it with 
   - Dark: `--bg #262624`, `--bg-sidebar #1f1e1c`, `--bg-elevated #31302e`, `--bg-hover #2f2e2b`, `--fg #f2f0e9`, `--fg-muted #a5a29a`, `--fg-faint #85827a`, `--border #3a3935`, `--accent #d97757`.
   - Light: `--bg #faf9f5`, `--bg-sidebar #f0eee6`, `--bg-elevated #ffffff`, `--bg-hover #e7e3d8`, `--fg #1f1e1d`, `--fg-muted #6b6961`, `--fg-faint #858177`, `--border #ddd9cc`, `--accent #c96442`.
   - Every surface and text color comes from these tokens so both themes flip cleanly.
-- **Type:** `--font-ui` is a Claude-like sans stack (Styrene B/A and Söhne first, then system UI). `--font-serif` is the prose and wordmark stack (Tiempos Text/Tiempos/Copernicus, then Charter, Sitka Text, Iowan Old Style, Palatino, Georgia). Claude's fonts are not redistributable, so they are only used if locally installed; system fallbacks are intentional. No webfonts.
-- **Layout:** 280px sidebar, 720px max chat column, 56px chat header, app shell fills `100dvh` and does not scroll as a whole; only the conversation scrolls. Sidebar items are 14px, prose is ~17px serif with 1.72 line-height, bubbles are rounded 18px.
+- **Type:** Geist is the only typeface. It loads from Google Fonts (`family=Geist:wght@400;500&display=swap`) with preconnects to `fonts.googleapis.com` and `fonts.gstatic.com`. `--font-ui` puts Geist first with a system sans fallback. Headlines and brand text use weight 500; body, prose, and UI text use 400. Strong text inside the prose uses 500 because only two weights are loaded. There is no serif stack and no other webfont.
+- **Layout:** 210px sidebar, 720px max chat column, 56px chat header, app shell fills `100dvh` and does not scroll as a whole; only the conversation scrolls. Sidebar items are 14px, prose is ~17px Geist with 1.72 line-height, bubbles are rounded 18px.
 - **Default theme is dark;** the light theme is an explicit option. The head script reads `localStorage.theme` and adds `.light` before paint, so the saved theme survives reloads. The toggle lives in the sidebar footer and swaps a sun/moon icon.
 - **Responsive:** at `max-width: 840px` the sidebar becomes a fixed off-canvas drawer (`width: min(86vw, 300px)`), the hamburger appears, and a scrim covers the chat. Opening moves focus to the first sidebar link; Escape, the scrim, and link clicks close it. No horizontal scrolling at any width.
 - **Motion:** only the drawer, scrim, and details chevron transition, and `prefers-reduced-motion` disables them. Do not add page-load animations or decorative motion.
 - **Icons:** inline SVG line icons only, `aria-hidden="true"`. No icon packages. The brand mark is a simple starburst drawn in SVG.
 - **Links:** the sidebar order is exactly LinkedIn, Instagram, GitHub, Resume. All four use `target="_blank" rel="noopener"`. Resume points at `assets/benkronfeldresumeoctober.pdf`. The account row and the bio email use `mailto:ben.e.kronfeld@gmail.com`. Do not turn links into buttons or use separator characters.
-- **Head metadata is required:** `<meta name="viewport">`, `<title>`, meta description, Open Graph title + description, `theme-color`, and the three icon links.
+- **Head metadata is required:** `<meta name="viewport">`, `<title>`, meta description, Open Graph title + description, `theme-color`, the three icon links, and the Google Fonts preconnect + Geist stylesheet links.
 
 ### Content
 
