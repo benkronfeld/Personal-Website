@@ -1,8 +1,10 @@
 # Personal Website
 
-The one-page personal site for Ben Kronfeld: a short bio, a reach-out email address, and links to LinkedIn, Instagram, GitHub, and Resume.
+The one-page personal site for Ben Kronfeld, styled as a Claude conversation. The sidebar links to LinkedIn, Instagram, GitHub, and the resume; the chat answers "Who is Ben Kronfeld?" with a short bio; the reply box opens an email to Ben.
 
-Plain HTML and CSS with one small inline script: clicking the `o` in the name toggles light and dark mode. No framework, no build step, no dependencies.
+Plain HTML and CSS with one small inline script for theme switching, the mobile navigation drawer, sharing, and the reply box. No framework, no build step, no dependencies.
+
+The interface is inspired by Claude. Claude's own typefaces are proprietary, so the font stack names them first (if installed locally) and falls back to close system fonts. Nothing is downloaded at runtime.
 
 ## Files
 
@@ -13,7 +15,7 @@ favicon.ico                            (32px browser icon)
 assets/benkronfeldresumeoctober.pdf    (resume, opens in a new tab)
 assets/favicon-192.png                 (high-resolution browser icon)
 assets/apple-touch-icon.png            (iOS home-screen icon)
-personal_website_project_spec.md       (product + technical spec)
+personal_website_project_spec.md       (V1 product spec — historical)
 ```
 
 ## Local preview
